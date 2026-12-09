@@ -1,0 +1,57 @@
+{
+  "seed": 42,
+  "split": {
+    "train": 536,
+    "val": 116,
+    "test": 116
+  },
+  "regression": {
+    "target": "BMI",
+    "gd_lr": 0.01,
+    "epochs": 1000
+  },
+  "logistic_scratch": {
+    "lr": 0.1,
+    "epochs": 1000,
+    "l2": 0.0
+  },
+  "mlp_scratch": {
+    "hidden": "(32,)",
+    "lr": "0.01",
+    "batch": "16",
+    "l2": "0.0",
+    "momentum": 0.9,
+    "activation": "relu",
+    "loss": "BCE",
+    "epochs_run": 34,
+    "best_epoch": 3
+  },
+  "mlp_sklearn": {
+    "hidden": "(16,)",
+    "alpha": "0.1",
+    "lr": "0.01",
+    "solver": "adam",
+    "batch_size": 32,
+    "best_epoch": 5
+  },
+  "mlp_keras": {
+    "hidden": "(32, 16)",
+    "dropout": "0.3",
+    "bn": "False",
+    "lr": "0.01",
+    "optimizer": "Adam",
+    "loss": "binary_crossentropy",
+    "batch_size": 32,
+    "epochs_run": 23,
+    "best_epoch": 2,
+    "trainable_params": 833
+  },
+  "val_tuned_thresholds": {
+    "Logistic regression (scratch GD)": 0.2482876499606485,
+    "Logistic regression (sklearn)": 0.24832231270359376,
+    "MLP scratch (manual backprop)": 0.26707773060267814,
+    "MLP sklearn": 0.2726300246395733,
+    "MLP Keras": 0.2827485501766205
+  },
+  "recall_target_for_threshold": 0.85
+}
