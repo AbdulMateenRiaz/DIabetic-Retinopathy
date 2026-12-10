@@ -5,7 +5,7 @@
 
 > Educational screening-support project. **Not clinically validated and not suitable for diagnosis.**
 
-**Status in one paragraph.** Module 1 (Pima tabular data) was built **and executed** here; its results below are real outputs of that run. Module 2 (APTOS retinal images) was built and smoke-tested on synthetic images only, because the APTOS data and Kaggle credentials are on the student's machine. **No Module 2 results exist yet.** Section 5 lists exactly what could not be run.
+**Status in one paragraph.** Module 1 (Pima tabular data) was built and executed by Kiro; its results below are real outputs of that run. Module 2 (APTOS retinal images) was built by Kiro and then **run by the student** on a MacBook Pro M1 Pro (CPU only, Python 3.12.7, TensorFlow 2.22.0). Kiro did not run APTOS itself. The executed notebook, with outputs and the student's analysis (section 21), is committed (`f3bebc2`). The Module 2 numbers in section 4 are read from that notebook's outputs. The best model, MobileNetV2 with ImageNet weights, reached test quadratic weighted kappa 0.826; the VGG-style model failed to train. Section 5 lists what was not run.
 
 ---
 
@@ -19,12 +19,12 @@
 | `module1_tabular/data/pima-indians-diabetes.data.csv` | Pima data (768 rows, header-less). Third-party mirror, see section 3. |
 | `module1_tabular/results/` | `classification_test_metrics.csv`, `classification_validation_metrics.csv`, `regression_metrics.csv`, `model_configs.json`. |
 | `module1_tabular/requirements.txt`, `README.md` | Libraries, run steps, data source and hash. |
-| `module2_retina/dr_module2.ipynb` | Module 2 notebook, **no outputs** (must be run on APTOS). Sections 1-11 data pipeline; 12-17 five models and the pretrained-weight search; 18-20 evaluation and diagnostics; 21 analysis worksheet (unfilled). |
-| `module2_retina/requirements.txt`, `README.md` | Libraries, data setup, run steps, environment variables. |
+| `module2_retina/dr_module2.ipynb` | Module 2 notebook, **executed on real APTOS data, outputs preserved** (6.9 MB), including the student's analysis (section 21), contribution and AI-use declaration. Sections 1-11 data pipeline; 12-17 five models and the pretrained-weight search; 18-20 evaluation and diagnostics. |
+| `module2_retina/requirements.txt`, `README.md` | Libraries, data setup, run steps, environment variables, results summary. |
 
-Not committed: the build scripts and the synthetic test data used to smoke-test Module 2.
+Not committed: Module 2 `results/` (not in the repo), the student's local backups such as `dr_module2_transfer_only.ipynb`, the APTOS data (git-ignored; the competition rules do not allow sharing it outside teams), the build scripts and the synthetic data used for Kiro's smoke test.
 
-No `Outputs.docx` was produced, because the submission is notebooks with preserved outputs. This holds for Module 1 now and for Module 2 once the student runs it.
+No `Outputs.docx` was produced, because the submission is notebooks with preserved outputs.
 
 ## 2. Run instructions
 
@@ -37,7 +37,7 @@ jupyter lab diabetes_module1.ipynb                       # Run All
 ```
 Another data copy: set `PIMA_CSV`.
 
-**Module 2** (needs the APTOS data; GPU recommended):
+**Module 2** (needs the APTOS data; a GPU is recommended, but the student's run was CPU only):
 ```bash
 cd module2_retina
 python -m venv .venv && source .venv/bin/activate
@@ -48,13 +48,20 @@ jupyter lab dr_module2.ipynb                             # Run All
 ```
 Optional environment variables: `DR_DATA_DIR`, `DR_RESULTS_DIR`, `DR_MAX_IMAGES` (stratified subsample), `DR_RUN_MODELS` (for example `transfer`), `DR_QUICK=1` (2-epoch smoke test, **not** for results). Use `LABEL_MODE = "binary"` only if time requires it (mapping: 0 -> no DR, 1-4 -> DR).
 
+**Notes from the Mac run (Apple M1 Pro, CPU):**
+- Use Python 3.12 (the run used 3.12.7 with TensorFlow 2.22.0).
+- If the ImageNet weight download fails with an SSL certificate error, run the python.org `Install Certificates.command`, or set `SSL_CERT_FILE=$(python -c "import certifi; print(certifi.where())")` before starting Jupyter.
+- `DR_RUN_MODELS` selects which models to train (for example `transfer`).
+- Use `caffeinate -i jupyter lab dr_module2.ipynb` so the Mac does not sleep during training.
+- Timing: about 20 s per epoch for the transfer model in phase 1 and about 21-26 s per epoch in phase 2. All five models took roughly 1-2 hours with the reduced epochs below.
+
 ## 3. Data and pretrained-weight sources actually used
 
 | Item | Source | Notes |
 |---|---|---|
 | Pima Indians Diabetes | Mirror used: <https://github.com/jbrownlee/Datasets/blob/master/pima-indians-diabetes.data.csv>. Original: <https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database> | SHA-256 of the file used: `6bfe5d0f379d17a0e0819b996407e3c09bf80febd4287f2ed212190dfff154af`. **Mirror not verified against the original.** Column order assumed from the dataset documentation. |
-| APTOS 2019 | <https://www.kaggle.com/c/aptos2019-blindness-detection> (rules: `/rules`, data: `/data`) | **Not used by Kiro (not available here).** Academic-use permission **not verified**. Only `train.csv` is labelled; the notebook splits it itself. |
-| Module 2 pretrained weights | **ImageNet** weights via `tf.keras.applications.MobileNetV2` (file `mobilenet_v2_weights_tf_dim_ordering_tf_kernels_1.0_224_no_top.h5` from the Keras applications storage; SHA-256 `f8aff69536bd77a692c594f559c798c19bf7f3f36668fc9fa00b21c6aab4797c` in the smoke test) | **Fallback. It does not qualify for the pretrained-model bonus.** Smoke-test evidence: the model's first conv kernel equals the downloaded file's `Conv1/Conv1/kernel:0` exactly; backbone has 2,257,984 parameters. The notebook prints this evidence when run. |
+| APTOS 2019 | <https://www.kaggle.com/c/aptos2019-blindness-detection> (rules: `/rules`, data: `/data`) | Used by the student on their own machine; **not run by Kiro and not in the repo.** Academic-use permission **not verified**. Only `train.csv` (3,662 labelled images) is labelled; the notebook splits it itself. |
+| Module 2 pretrained weights | **ImageNet** weights via `tf.keras.applications.MobileNetV2` (file `mobilenet_v2_weights_tf_dim_ordering_tf_kernels_1.0_224_no_top.h5` from the Keras applications storage; SHA-256 `f8aff69536bd77a692c594f559c798c19bf7f3f36668fc9fa00b21c6aab4797c` recorded in the student's run) | **Fallback. It does not qualify for the pretrained-model bonus.** Evidence: the model's first conv kernel equals the downloaded file's `Conv1/Conv1/kernel:0` exactly; backbone has 2,257,984 parameters. The notebook prints this evidence when run. |
 
 **Search for a DR / retinal pretrained model** (full record in notebook section 16; Hugging Face model search for `diabetic-retinopathy`, `retina`, `fundus`, plus the RETFound README. Kaggle Models, TF Hub and GitHub code search were not searched, so the search is not exhaustive):
 - `blackstarai/resnet50-diabetic-retinopathy` (<https://huggingface.co/blackstarai/resnet50-diabetic-retinopathy>, commit `47d59d7c9359d2ce0a46ad373b28b7dbe5de53c4`): file hash matches the published SHA-256 and the config has no custom layers, but **all 106 weighted backbone layers are bit-identical to ImageNet ResNet50** (maximum difference 0). The backbone was never updated; the model card contains template metrics (`[e.g., 82%]`). **Rejected.**
@@ -100,39 +107,92 @@ Optional environment variables: `DR_DATA_DIR`, `DR_RESULTS_DIR`, `DR_MAX_IMAGES`
 - All three MLPs overfit after 3-6 epochs: validation loss then rises (by 0.03-0.07 at the point early stopping ended) while training loss keeps falling. Logistic regression converges smoothly.
 - Evidence of overfitting, instability, and three proposed improvements for Milestone 2 (repeated cross-validation, out-of-fold threshold selection, explicit handling of imputed features) are in notebook sections 9-12. They are **proposals, not implemented**.
 
-### Module 2 (configuration only, **no results**)
-Defaults set in notebook section 12 (all editable); these have **not** been run on APTOS.
+### Module 2 (executed by the student on APTOS; seed 42; one split)
+All numbers below are read from the executed notebook `module2_retina/dr_module2.ipynb`. Kiro did not run APTOS; the student ran it and Kiro drafted the analysis text from the student's screenshots.
 
-| Model | Input | Epochs (max) | Learning rate | Notes |
+**Data audit.** `train.csv`: 3,662 labelled images, no missing values or invalid labels. Class counts: No DR 1805, Mild 370, Moderate 999, Severe 193, Proliferative DR 295 (imbalance ratio 9.4). 17 distinct image sizes (474 px wide up to 4288x2848); the most common are 1050x1050 (974), 2416x1736 (638) and 2588x1958 (533). All images are RGB. Median brightness, contrast and sharpness differ between No DR and the DR grades (brightness 84.7 vs 74.7-78.3; contrast 17.1 vs 12.0-13.8; blur as Laplacian variance 34.1 vs 23.1-24.8). This could be a shortcut for the models; it was **not tested**. The lowest 5% were flagged: 184 blurry, 184 dark, 0 small-retina; no image was removed.
+
+**Duplicates and split.** 123 exact-duplicate groups (same MD5). With `NEAR_DUP_MAX_HAMMING = 10` (of 256 bits) the near-duplicate method built a 214-image group (limit 20), so near-duplicate grouping switched itself off. The student changed the threshold to 4: grouping on, largest group 5, 144 duplicate groups covering 301 images (8.2%), 37 groups with conflicting labels (for example one eye labelled 4, 3 and 2). Some distance-4 pairs looked like different photos (false matches, harmless for leakage). The threshold was tuned by eye only. There are no patient IDs, so some leakage risk remains. Split, stratified by grade and duplicate-grouped: train 2,615 / validation 523 / test 524, class proportions matching; the leakage checks passed. Test set: 258 No DR, 53 Mild, 143 Moderate, 28 Severe, 42 Proliferative.
+
+**Settings actually used (reduced for time).** `EPOCHS_SCRATCH` 15 (default 25); `EPOCHS_HEAD` 6 and `EPOCHS_FINETUNE` 6 (default 12 each); early stopping patience 5; batch size 32; class weights on; seed 42; `NEAR_DUP_MAX_HAMMING` 4; image size 64 (MLP), 128 (CNNs), 224 (transfer). Learning rate 1e-3 (scratch models and transfer head), 1e-5 (fine-tuning), with ReduceLROnPlateau. Loss: sparse categorical cross-entropy; optimiser Adam; softmax output. Other defaults (augmentation, architectures) are as in section 12 of the notebook.
+
+| Model | Input | Parameters | Epochs run / best epoch (0-based) | Best val loss | Val QWK (accuracy) |
+|---|---|---|---|---|---|
+| MLP on flattened pixels | 64x64x3 | 3,179,525 | 13 / 7 | 1.020 | 0.490 (0.463) |
+| Custom CNN | 128x128x3 | 250,469 | 15 / 13 | 0.879 | 0.609 (0.597) |
+| LeNet-5 style | 128x128x3 | 1,628,301 | 14 / 8 | 0.930 | 0.632 (0.646) |
+| VGG-style (small) | 128x128x3 | 8,677,157 | 7 / 1 | 1.604 | 0.000 (0.493) |
+| MobileNetV2 transfer (ImageNet) | 224x224x3 | 2,422,597 | phase 1: 6 / 5; phase 2: 6 / 1 | 0.635 (phase 1), 0.646 (phase 2) | 0.848 (0.759) |
+
+Transfer model: backbone 154 layers, 2,257,984 parameters; head GAP, Dropout 0.3, Dense 128 ReLU, Dropout 0.2, Dense 5 softmax. Phase 1 (backbone frozen) trains 164,613 of 2,422,597 parameters. Phase 2 sets the last 30 backbone layers trainable (10 weighted layers unfrozen, 94 weighted layers frozen, all BatchNorm frozen): 1,510,720 of the backbone's 2,257,984 parameters, and 1,675,333 of 2,422,597 in the whole model.
+
+**Test results (524 images; five-model run).**
+
+| Model | Accuracy | QWK | Macro precision | Macro recall | Macro F1 |
+|---|---|---|---|---|---|
+| Majority class (always No DR) | 0.492 | 0.000 | - | - | - |
+| MLP | 0.466 | 0.496 | 0.331 | 0.387 | 0.295 |
+| Custom CNN | 0.592 | 0.574 | 0.452 | 0.453 | 0.374 |
+| LeNet-5 style | 0.666 | 0.617 | 0.401 | 0.414 | 0.372 |
+| VGG-style | 0.492 | 0.000 | 0.098 | 0.200 | 0.132 |
+| **MobileNetV2 transfer** | **0.752** | **0.826** | **0.590** | **0.619** | **0.594** |
+
+**Missed cases on test** (truly diseased images the model called a lower group; groups: any DR = grade 1 or higher, 266 images; referable = grade 2 or higher, 213; severe or worse = grade 3 or higher, 70) and false alarms (healthy or lower-grade images flagged):
+
+| Model | Missed any DR / 266 | Missed referable / 213 | Missed severe+ / 70 | False alarms (any / referable / severe+) |
 |---|---|---|---|---|
-| MLP on flattened pixels | 64x64x3 | 25 | 1e-3 | Dense 256 / 128, dropout 0.3 |
-| Custom CNN | 128x128x3 | 25 | 1e-3 | 4 conv blocks (32, 64, 128, 128), BatchNorm, GAP, dropout 0.4 |
-| LeNet-5 style | 128x128x3 | 25 | 1e-3 | tanh, average pooling |
-| VGG-style (small) | 128x128x3 | 25 | 1e-3 | 3 blocks of 2 conv3x3, dense 256, dropout 0.5 |
-| MobileNetV2 transfer (ImageNet) | 224x224x3 | 12 frozen + 12 fine-tune | 1e-3 head, **1e-5** fine-tune | head: GAP, Dropout 0.3, Dense 128 ReLU, Dropout 0.2, Dense softmax |
+| MLP | 14 | 68 | 21 | 60 / 83 / 179 |
+| Custom CNN | 42 | 128 | 37 | 11 / 18 / 57 |
+| LeNet-5 style | 30 | 26 | 36 | 17 / 66 / 69 |
+| VGG-style | 266 | 213 | 70 | 0 / 0 / 0 |
+| MobileNetV2 transfer | 9 | 23 | 17 | 11 / 31 / 48 |
 
-Shared: sparse categorical cross-entropy, softmax, Adam, batch size 32, class weights from training labels, early stopping (patience 5, best weights restored), ReduceLROnPlateau, training-only augmentation (flips, +/-36 degree rotation, 10% zoom, brightness, contrast), five-grade labels by default, MobileNetV2 scaling to [-1, 1].
-Smoke-test counts for the transfer model (from the synthetic run, structure only): phase 1 trains 164,613 head parameters with the backbone frozen; phase 2 unfreezes the last 30 backbone layers (10 weighted layers, BatchNorm stays frozen), 1,510,720 backbone parameters trainable, 1,675,333 of 2,422,597 in total.
+**Transfer model per class (test).**
+
+| Class | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| No DR | 0.965 | 0.957 | 0.961 | 258 |
+| Mild | 0.532 | 0.472 | 0.500 | 53 |
+| Moderate | 0.708 | 0.594 | 0.646 | 143 |
+| Severe | 0.296 | 0.571 | 0.390 | 28 |
+| Proliferative | 0.447 | 0.500 | 0.472 | 42 |
+
+Confusion matrix (rows = true grade, columns = predicted grade, order No DR, Mild, Moderate, Severe, Proliferative): No DR [247, 5, 4, 2, 0]; Mild [3, 25, 20, 1, 4]; Moderate [4, 13, 85, 24, 17]; Severe [1, 0, 6, 16, 5]; Proliferative [1, 4, 5, 11, 21].
+
+**The VGG-style model failed to train.** Its loss stayed at 1.609 (= ln 5, the loss of a uniform guess over 5 classes), training accuracy was 0.11, and it predicted only "No DR". Its test accuracy of 0.492 equals the majority-class baseline, and QWK is 0.000. This is a failed training run, not a result about the VGG design. The cause was **not tested**; a learning rate that is too high for a network without normalisation is the probable reason.
+
+**Other diagnostics.**
+- The scratch models are under-trained: final training accuracy 0.45 (MLP), 0.56 (custom CNN), 0.59 (LeNet); the custom CNN's best epoch was 13 of 15, so more epochs would probably help. Validation accuracy fluctuated between epochs (spread 0.17 custom CNN, 0.11 LeNet, 0.05 transfer).
+- Transfer model: final training accuracy 0.761, validation accuracy 0.750; validation loss rose by 0.052 after the best epoch. Fine-tuning (phase 2) did not improve validation loss in this run (0.635 to 0.646).
+- Transfer has the highest accuracy, QWK and macro scores and the fewest missed cases at all three levels. Low missed counts can come from over-flagging: the MLP misses 21 severe+ cases but raises 179 false alarms at that level.
+- Weakest classes of the transfer model: Severe (precision 0.296) and Proliferative (recall 0.500). Moderate is often confused with Severe and Proliferative.
+
+**Run-to-run variation.** An earlier transfer-only run (same settings and seed 42, other models not trained in that session) gave test accuracy 0.779 and QWK 0.855 (missed: any DR 8/266, referable 34/213, severe+ 19/70). The five-model run above gave 0.752 and 0.826 (9/266, 23/213, 17/70). In the transfer-only run fine-tuning improved validation loss (0.660 to 0.621); in the five-model run it did not. So a fixed seed does not give identical runs, and the QWK difference of about 0.03 is a rough measure of that noise. The five-model run is the one in the committed notebook and is the main result. The transfer-only run's files exist only on the student's computer, not in the repo.
+
+**What the results support, and what they do not.** The ImageNet-pretrained transfer model is clearly better than the models trained from scratch under these (reduced) settings. The result comes from one split, one seed and shortened training, and it is an educational result: the model is not clinically validated and makes no diagnosis. The missed counts show that it still misses real disease (for example 23 of 213 referable cases).
 
 ## 5. What could not be run, and why
 
 | Not done | Reason |
 |---|---|
-| **Any Module 2 training or evaluation on APTOS** | APTOS needs the student's Kaggle account and accepted rules; the sandbox is CPU-only. Section 21 of the notebook (analysis, improvement proposals) is therefore unfilled. |
-| Module 2 audit on real data (class counts, image sizes, quality, duplicates, split) | Same reason. The near-duplicate threshold (`NEAR_DUP_MAX_HAMMING = 10` of 256 bits) is **untuned on real images**; the notebook warns and falls back to exact duplicates if it builds large groups. |
-| Module 2 binary mode, class-weight ablation, `BACKBONE = "resnet50"` | Options exist in code but were not run. |
-| Re-run of the pretrained-candidate audit inside the notebook | Optional cell (`RUN_CANDIDATE_AUDIT`, about 120 MB); the audit was done once by Kiro during the build and recorded. |
+| GPU training, ordinal-loss or other further experiments | Only a CPU run was available, and epochs were reduced for time. |
+| Reliable training of the VGG-style model | The run failed (loss stuck at ln 5). The cause was not tested, and no repeat with another learning rate or normalisation was run. |
+| Binary mode, class-weight ablation, `BACKBONE = "resnet50"` | Options exist in code but were not run. |
 | Grad-CAM (optional in the proposal), PyTorch / RETFound, Module 3 (glucose forecasting) | Not implemented; Module 3 was outside the request. |
+| Several seeds or splits, confidence intervals | One split and one seed per model; run-to-run variation is known from only one extra transfer run (QWK about 0.03 apart). |
+| Tuning of the near-duplicate threshold | Set to 4 by looking at the groups; not validated. No patient IDs exist, so leakage cannot be excluded. |
+| Full epoch budget | Epochs were reduced (15 scratch, 6 + 6 transfer) for time. |
+| Shortcut test for brightness, contrast and sharpness differences between grades | Observed in the audit, not tested. |
 | Verification of the Pima mirror and of APTOS licence terms | Not checked. |
-
-The Module 2 code was **smoke-tested only**: a 2-epoch run on small synthetic fundus-like images (planted exact and near duplicates, a label conflict, dark and blurry images) executed all 24 code cells without errors. That test also exposed and fixed a real flaw in the first near-duplicate method. Nothing from the synthetic run is reported as a result.
+| Re-run of the pretrained-candidate audit inside the notebook | Optional cell (`RUN_CANDIDATE_AUDIT`, about 120 MB); the audit was done once by Kiro during the build and recorded. |
+| Kiro running APTOS | Kiro had no APTOS data or Kaggle credentials. The student ran the notebook. |
 
 ## 6. Missing inputs and decisions
 
-1. **Student sections.** Each notebook has `[STUDENT TO COMPLETE]` fields: contribution (sections / functions) and the student's own AI-use statement. Kiro's part is declared in the notebooks (the whole draft). Module 1: Muhammad Shahzaib Mukhtar, SP24-BSAI-037. Module 2: Abdul Mateen Riaz, SP24-BAI-001. The roll-number formats differ ("BSAI" vs "BAI"); confirm both.
-2. **Module 2 run.** Kaggle credentials or a local copy of APTOS, acceptance of the competition rules, confirmation that academic use is permitted, and a GPU (or reduced settings).
-3. **Module 2 analysis.** Section 21 must be written from the student's own executed outputs, including at least two evidence-based improvements for Milestone 2.
+1. **Module 1 student sections.** The contribution and AI-use fields in the Module 1 notebook (Muhammad Shahzaib Mukhtar, SP24-BSAI-037) are still `[STUDENT TO COMPLETE]` placeholders. He must write his own true statement.
+2. **Module 2 roll number.** The Module 2 notebook still says SP24-BAI-001 in two places (the table row and the declaration line). The correct number is **SP24-BSAI-001** (Abdul Mateen Riaz); the student will fix it in Jupyter. The `[CHECK` placeholders in Module 2 are now filled.
+3. **Module 2 analysis.** The student must check the analysis text in section 21 against the notebook outputs, since it was drafted from screenshots.
 4. **Pretrained-model bonus.** Decide whether to pursue RETFound, which needs a PyTorch decision and a gated-access request. Otherwise the transfer model stays an ImageNet fallback.
 5. **Review of Module 1 text.** Both students should be able to explain the Module 1 results and analysis (notebook sections 9-12).
-6. **Repository.** `main` has no commits, so no pull request could be opened. Decide how `milestone-1` should be merged.
+6. **Repository.** `main` has no commits, so no pull request could be opened. Decide the merge strategy for `milestone-1`.
 7. **Verification.** Optionally check the Pima mirror against the original and rerun the Module 1 notebook on your machine to confirm the numbers.
