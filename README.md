@@ -31,7 +31,7 @@ flowchart LR
     M2 --> M2e["MobileNetV2 transfer"]
     M3["Module 3: glucose forecasting, planned"]
     D["Demo app, planned"]
-    M1 -.-> M3
+    M1 -.-> D
     M2 -.-> D
     M3 -.-> D
     style M3 stroke-dasharray: 5 5
