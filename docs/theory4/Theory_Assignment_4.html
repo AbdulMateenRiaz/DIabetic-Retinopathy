@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Theory Assignment 4 (Evaluation of Milestone 2)</title>
+<style>
+@page { size: A4; margin: 2cm; }
+html { font-family: "DejaVu Serif", "Times New Roman", serif; }
+body { font-size: 10pt; line-height: 1.22; margin: 0; color: #000; text-align: justify; }
+@media screen { body { max-width: 17cm; margin: 1cm auto; } }
+h1 { font-size: 12pt; margin: 0 0 2pt 0; text-align: left; }
+.sub { font-size: 9.5pt; margin: 0 0 4pt 0; text-align: left; border-bottom: 0.6pt solid #000; padding-bottom: 3pt; }
+h2 { font-size: 10.5pt; margin: 6pt 0 2pt 0; text-align: left; }
+p { margin: 0 0 3pt 0; }
+.ph { background: #ffff00; }
+table { border-collapse: collapse; width: 100%; font-size: 8pt; margin: 2pt 0 3pt 0; }
+th, td { border: 0.5pt solid #444; padding: 1pt 3pt; text-align: center; }
+td:first-child, th:first-child { text-align: left; }
+th { background: #e6e6e6; }
+.cap { font-size: 8.5pt; margin: 3pt 0 0 0; text-align: left; }
+.figrow { display: flex; gap: 0.4cm; margin: 3pt 0; }
+.figbox { flex: 1; text-align: center; }
+.fig { height: 4.5cm; border: 0.6pt dashed #777; display: flex; align-items: center; justify-content: center; font-size: 8.5pt; }
+.fig img { max-width: 100%; max-height: 4.5cm; }
+.figcap { font-size: 8pt; margin-top: 1pt; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Deep Learning for Diabetic Retinopathy Screening Support: Theory Assignment 4 (Evaluation of Milestone 2)</h1>
+<p class="sub">Abdul Mateen Riaz | SP24-BSAI-001 | Group ID: <span class="ph">[fill in]</span> | AIC380 ANN and DL | Supervisor: Dr. Aksam Iftikhar</p>
+
+<h2>Task 1: Evaluation of the improvements</h2>
+<p>Milestone 1 (ImageNet MobileNetV2, two-phase transfer, validation QWK 0.848) had four weaknesses: unstable fine-tuning (validation loss rose 0.052 after its best value, runs differed by 0.03 to 0.04), a softmax head that ignores grade order, weak rare grades (macro recall 0.604), and label noise (37 conflicting duplicate groups). Of my four proposals, I implemented two: decayed-learning-rate fine-tuning with deeper unfreezing (E1) and an ordinal head with four cumulative sigmoid outputs (E2). I did not implement higher resolution with tuned augmentation, or label cleaning <span class="ph">[give your true reason]</span>. I added a different backbone (E3, EfficientNetB0), an E2+E3 ensemble (E4) and Grad-CAM <span class="ph">[reason]</span>.</p>
+<p>Two deviations: my plan accepted a change only if its gain exceeded about 0.03, but the measured seed std of validation QWK was 0.003 (3 seeds), so I used +0.01. By the original rule only E1c qualifies, while E2 (+0.013) and E4 (+0.011) are small gains. Early stopping used validation loss, not QWK. The changes address grade ordering and rare grades (test QWK 0.826 to 0.910), but not referable-case sensitivity (Task 4).</p>
+
+<h2>Task 2: Comparative performance evaluation</h2>
+<p class="cap"><b>Table 1.</b> Validation (mean ± std over seeds 42, 43, 44; same split and metrics throughout). Timing on a Kaggle GPU, including the cached data pipeline.</p>
+<table>
+<tr><th>Model</th><th>QWK</th><th>Acc.</th><th>Macro F1</th><th>Params</th><th>Train time</th><th>ms/image</th></tr>
+<tr><td>B0: Milestone 1 recipe, re-run</td><td>0.852 ± 0.003</td><td>0.719</td><td>0.552</td><td>2.42M</td><td>287 s</td><td>about 1</td></tr>
+<tr><td>E1c: all layers unfrozen, cosine LR</td><td>0.884 ± 0.008</td><td>0.765</td><td>0.621</td><td>2.42M</td><td>323 s</td><td>about 1</td></tr>
+<tr><td>E2: + ordinal head</td><td>0.897 ± 0.008</td><td>0.786</td><td>0.640</td><td>2.42M</td><td>348 s</td><td>0.99</td></tr>
+<tr><td>E3: EfficientNetB0 (instead of E2's backbone)</td><td>0.894 ± 0.004</td><td>0.799</td><td>0.666</td><td>4.21M</td><td>576 s</td><td>1.08</td></tr>
+<tr><td>E4: E2 + E3 pair</td><td>0.908 ± 0.004</td><td>0.808</td><td>0.668</td><td>6.6M</td><td>924 s</td><td>about 2.1</td></tr>
+<tr><td>Final: 6-model ensemble</td><td>0.912</td><td>0.813</td><td>0.672</td><td>19.9M</td><td>n/a</td><td>6.20</td></tr>
+</table>
+<p class="cap"><b>Table 2.</b> Test set (524 images, scored once).</p>
+<table>
+<tr><th></th><th>Acc.</th><th>QWK</th><th>Macro F1</th><th>Missed any DR / 266</th><th>Missed severe+ / 70</th><th>Missed referable / 213</th><th>False alarms, referable</th></tr>
+<tr><td>Milestone 1 (1 run)</td><td>0.752</td><td>0.826</td><td>0.594</td><td>9</td><td>17</td><td><b>23</b></td><td>31</td></tr>
+<tr><td>Final ensemble</td><td>0.824</td><td>0.910</td><td>0.698</td><td>3</td><td>11</td><td>29</td><td>12</td></tr>
+</table>
+<p><b>Effectiveness.</b> E1c gave the largest gain (+0.032 QWK; validation loss 0.664 to 0.547), because unfreezing the whole backbone lets ImageNet features adapt to fundus images. E1a (30 layers, 15 epochs, cosine) and E1b (60 layers) lowered the loss but not QWK (0.848 and 0.852): depth of unfreezing mattered, a longer schedule alone did not. E2 added +0.013 QWK and +0.021 accuracy and beat E1c on every seed, but the gain is only about 1.6 seed standard deviations. E3 did not raise QWK (−0.003) although accuracy (+0.013) and macro F1 (+0.026) rose. E4 improved on its best member by 0.011, cleared my bar by 0.001, and beat both members on each seed.</p>
+<p><b>Trade-offs.</b> E1c and E2 cost nothing at inference (the same 2.42M network; training +13% and +21%). E3 has 74% more parameters and about twice the training time for 9% slower inference and no QWK gain. The ensemble has about 8 times the parameters and 6.3 times the inference time (6.2 against 0.99 ms per image, about 160 images per second, members run one after another): fine for server-side screening, not for a phone.</p>
+<p><b>Generalization and caveats.</b> The ensemble's validation QWK (0.912) and test QWK (0.910) agree, so selection did not overfit validation. The single members' test QWK ranged 0.874 to 0.904, so the ensemble is steadier. The re-run baseline differs from my original Milestone 1 validation numbers (accuracy 0.719 against 0.759, missed referable 33 against 17, QWK equal), which shows that single runs carry about 0.03 uncertainty. The test comparison uses one Milestone 1 run (a second one scored QWK 0.855), still well below 0.910.</p>
+
+<div class="figrow">
+<div class="figbox"><div class="fig" data-file="all_experiments_validation.png"><img src="figures/all_experiments_validation.png" alt="Figure 1: insert all_experiments_validation.png"></div><div class="figcap"><b>Figure 1.</b> Validation QWK, accuracy and missed referable cases for all experiments.</div></div>
+<div class="figbox"><div class="fig" data-file="gradcam_test_wrong_largest.png"><img src="figures/gradcam_test_wrong_largest.png" alt="Figure 2: insert gradcam_test_wrong_largest.png"></div><div class="figcap"><b>Figure 2.</b> Grad-CAM of the five largest test errors.</div></div>
+</div>
+
+<h2>Task 3: Error analysis and limitations</h2>
+<p><b>Successes.</b> 432 of 524 test predictions are exact. No DR is recognised almost perfectly (recall 0.977). In a correct Moderate example, Grad-CAM concentrates on a cluster of bright exudates.</p>
+<p><b>Failures.</b> 81 errors are one grade off and 11 are two or more grades off. The main confusions are Moderate predicted as Mild (24) or Severe (18), and Proliferative predicted as Severe (14). This gives Proliferative recall 0.452 and Severe precision 0.407. The five largest errors are four true Proliferative cases predicted as No DR or Mild, and one Moderate case predicted as No DR (0.83). These images are dim, hazy or show few visible lesions, so fine vessel changes may be lost when the image is reduced to 224 px (a hypothesis, not tested). Label noise may contribute (not tested). A random sample of other errors had low confidence (0.34 to 0.50), which suggests uncertainty could flag cases for human review. I did not test such a rule.</p>
+<p><b>Grad-CAM.</b> The maps are plausible in some cases, but several are strongest at the retina rim, the optic disc or bright reflections (a No DR image, a Mild image in the top-right corner). This suggests the model may partly use non-lesion cues such as illumination. In Milestone 1 I noted brightness and contrast differences between grades and did not test them as a shortcut. The maps are coarse (7×7, upsampled) and not checked against lesion annotations.</p>
+<p><b>Robustness and generalization.</b> The bootstrap 95% intervals on the test set are QWK 0.878 to 0.936 and accuracy 0.794 to 0.859. I did not test blur, brightness changes or another dataset, so robustness outside APTOS is unknown.</p>
+<p><b>Limitations.</b> Dataset: one source, 3,662 images, only 193 Severe and 295 Proliferative, noisy labels, no patient IDs (possible leakage), one split. Model: ImageNet weights (domain gap), 224 px input, a small ordinal gain, three seeds, runs not exactly repeatable on a GPU (E3 gave QWK 0.899 and 0.894 on two runs). Approach: the ensemble is costly, and the baseline comparison is indicative, not paired.</p>
+
+<h2>Task 4: Final judgment and recommendations</h2>
+<p><b>Final model:</b> the six-model ensemble (E2 + E3, seeds 42 to 44). It has the best validation QWK (0.912), accuracy (0.813) and macro F1 (0.672), and the fewest missed referable cases (28) among the options. The test set confirmed QWK 0.910 and accuracy 0.824, against 0.826 and 0.752 for Milestone 1. If inference cost matters, single E2 (QWK 0.897, same cost as the baseline) is the better compromise.</p>
+<p><b>Most significant remaining limitation.</b> Referable-DR sensitivity fell from 89.2% to 86.4% (29 against 23 missed). Proliferative recall is only 0.452. For screening, a missed referable case is the costlier error, so the model is better at ordering grades than at catching every referable case.</p>
+<p><b>Recommendations (not tested).</b> (1) Set the referral threshold on validation data to reach a target referable sensitivity, using the margin in false alarms (12 against 31). (2) Test the brightness and contrast shortcut hypothesis before trusting the Grad-CAM maps. (3) Adjudicate or remove the 37 conflicting groups. (4) Test higher resolution (about 320 px, proposed but not done) and an external dataset. The model is educational and not clinically validated.</p>
+
+<h2>AI-usage declaration</h2>
+<p>Tool: Kiro (AI assistant). Sections: Tasks 1 to 4. Assistance: drafting the structure and wording, extracting figures from my notebook outputs (results tables, inference timing), and suggesting interpretations of the error analysis. My independent contribution: <span class="ph">[write only what is true: e.g. I ran the experiments on Kaggle, checked each number against my notebook outputs, made the final-model decision, rewrote the text in my own words, ...]</span></p>
+</body>
+</html>
