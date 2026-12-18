@@ -8,10 +8,11 @@ Two notebooks that predict diabetes from clinical measurements (Module 1) and gr
 |---|---|
 | Module 1: tabular diabetes prediction | Done and executed |
 | Module 2: retina image grading | Done and executed on real APTOS data |
+| Milestone 2: improvements and final evaluation of Module 2 | Done and executed on Kaggle (see below) |
 | Module 3: glucose forecasting | Planned, not started |
 | Demo app from the proposal | Planned, not started |
 
-All numbers below are **validation** numbers. The test set is reserved for Milestone 2.
+The Milestone 1 numbers below are **validation** numbers. The Milestone 2 section reports the one-time test evaluation.
 
 ## Project at a glance
 
@@ -147,10 +148,27 @@ On a Mac, if the ImageNet download fails with an SSL error, run python.org's `In
 - The Pima mirror and the data licences are unverified.
 - Module 1 MLP results are the best of many trials.
 
-## Next steps (Milestone 2 proposals, not implemented)
+## Milestone 2: improved retina grader (notebook `module2_retina/dr_module2_milestone2.ipynb`)
 
-- Gradual unfreezing and a learning-rate schedule for the transfer model.
-- An ordinal head or loss for the 5 ordered grades.
-- Higher image resolution and tuned augmentation.
-- Label cleaning for the conflicting duplicates.
+Route A (model improvements) plus Grad-CAM. Same split, seed, preprocessing and metrics as Milestone 1; model selection on validation data only; the test set was scored once for the final model.
+
+| Experiment | Change | Validation QWK (mean of 3 seeds) |
+|---|---|---|
+| B0 | Milestone 1 baseline, re-run with 3 seeds | 0.852 |
+| E1c | Fine-tune all backbone layers (BatchNorm frozen), cosine learning-rate schedule, up to 15 epochs | 0.884 |
+| E2 | Ordinal head (4 cumulative sigmoid outputs) | 0.897 |
+| E3 | EfficientNetB0 backbone instead of MobileNetV2 | 0.894 |
+| E4 | Ensemble of E2 and E3 | 0.908 |
+
+E1a (more epochs, 30 layers) and E1b (60 layers) did not raise QWK (0.848 and 0.852, seed 42), and E3 did not clear the QWK bar over E2; these are reported as neutral results.
+
+**Final model:** six-model ensemble (E2 and E3, seeds 42, 43, 44). **Test set (524 images, scored once):** accuracy 0.824 (Milestone 1: 0.752), QWK 0.910 (0.826), macro F1 0.698 (0.594). Bootstrap 95% intervals: QWK 0.878 to 0.936, accuracy 0.794 to 0.859. Missed any DR 3 of 266 (9), severe or worse 11 of 70 (17), but referable 29 of 213 (23, worse). False alarms for referable 12 (31). The Milestone 1 numbers are a single run, so the comparison is indicative.
+
+**Limits:** one split; 3 seeds; some gains are about the size of the seed spread; Grad-CAM maps are coarse and sometimes lie on the retina border, so they are only a qualitative check; the split can be reproduced only with scikit-learn 1.8 or newer. Not clinically validated.
+
+**Run it:** see the notebook's "How to run" cell. Kaggle Notebook with the APTOS competition data attached and a GPU: about 2 hours from scratch, about 15 minutes if the saved results are attached (the notebook restores them).
+
+## Remaining ideas (not done)
+- Test the brightness and contrast shortcut hypothesis; label cleaning for the conflicting duplicates.
+- Higher image resolution; confidence-based deferral to a human reader.
 - Repeated seeds or cross-validation for Module 1.

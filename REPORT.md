@@ -196,3 +196,29 @@ Confusion matrix (rows = true grade, columns = predicted grade, order No DR, Mil
 5. **Review of Module 1 text.** Both students should be able to explain the Module 1 results and analysis (notebook sections 9-12).
 6. **Repository.** `main` has no commits, so no pull request could be opened. Decide the merge strategy for `milestone-1`.
 7. **Verification.** Optionally check the Pima mirror against the original and rerun the Module 1 notebook on your machine to confirm the numbers.
+
+---
+
+## 7. Milestone 2 (Module 2 improvements and final evaluation)
+
+Notebook: `module2_retina/dr_module2_milestone2.ipynb` (run on Kaggle with a GPU; Milestone 1 notebook unchanged as the reference). Code written with Kiro; the students ran the experiments. Full tables, configurations (saved per experiment as JSON), analysis and limitations are in sections 6 to 15 of the notebook.
+
+**Protocol.** The Milestone 1 split (2,615 / 523 / 524) was rebuilt with the Milestone 1 code and checked against the sizes, the test class counts (258 / 53 / 143 / 28 / 42) and the duplicate statistics (144 groups, 301 images, 37 conflicts). It needs scikit-learn 1.8 or newer: versions 1.5 to 1.7 give 2,619 / 528 / 515. Seeds 42, 43, 44; selection on validation only; decision bar for an improvement = previous mean QWK + 0.01.
+
+| Experiment | Validation QWK | Accuracy | Macro F1 | Missed referable (of 212) |
+|---|---|---|---|---|
+| B0 baseline (3 seeds) | 0.852 | 0.719 | 0.552 | 33.0 |
+| E1c all layers unfrozen + cosine schedule | 0.884 | 0.765 | 0.621 | 37.0 |
+| E2 ordinal head | 0.897 | 0.786 | 0.640 | 32.3 |
+| E3 EfficientNetB0 | 0.894 | 0.799 | 0.666 | 34.0 |
+| E4 ensemble (E2+E3 pairs) | 0.908 | 0.808 | 0.668 | 28.0 |
+
+E1a and E1b (seed 42): QWK 0.848 and 0.852 (neutral). E3 did not clear the bar (0.907). E4 cleared its bar by 0.001. A first E3 run gave QWK 0.899 against 0.894 in the retrained run (GPU variation).
+
+**Final model:** six-model ensemble (E2 and E3, seeds 42 to 44), fixed on validation before the test set was used. **Test (524 images):** accuracy 0.824, QWK 0.910 (95% interval 0.878 to 0.936), macro F1 0.698; Milestone 1 (single run): 0.752, 0.826, 0.594. Missed any DR 3/266 (M1: 9), severe+ 11/70 (17), referable 29/213 (23); false alarms any/referable/severe+ 6/12/19 (11/31/48). 432 of 524 predictions are correct, 81 are one grade off, 11 are two or more grades off. Per class (precision/recall): No DR 0.988/0.977, Mild 0.548/0.755, Moderate 0.839/0.692, Severe 0.407/0.786, Proliferative 0.792/0.452.
+
+**Grad-CAM** (ensemble, validation and test examples): plausible on some images, but several maps sit on the retina border or bright reflections; qualitative only.
+
+**Not done / limits.** One split, 3 seeds; Milestone 1 comparison is a single run; shortcut test (brightness/contrast) not run; label noise and missing patient IDs; ImageNet weights only; not clinically validated.
+
+**Open items for the submission.** Each student completes the personal contribution and AI-use declaration in the notebook; one full top-to-bottom run with outputs kept; each student submits `<roll_no>.zip`.
